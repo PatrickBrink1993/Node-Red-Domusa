@@ -44,6 +44,7 @@ if you done this you get to see this on the screen: <img width="762" height="235
 Open TCP:5002 by dubbelclick 
 Change Port number to the number you have set on the Waveshare device (a note on this is that Victron doesn't allow to use port 502). Click on save to save the settings.
 If you Deploy the Flow you will be able to see al the values from Domusa in the Context screen on "flow"
+
 See screenshot:
 <img width="234" height="831" alt="image" src="https://github.com/user-attachments/assets/7794cfed-6246-408d-9e23-285df7601498" />
 
