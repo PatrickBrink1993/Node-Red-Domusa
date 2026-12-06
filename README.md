@@ -37,7 +37,7 @@ this is how my Waveshare looks like :
 
 For the software setup on the Cerbo Gx:
 first step make shure to follow the steps on : https://www.victronenergy.com/live/venus-os:large
-when you have Node-Red running on the device you can Import the "flows(9).json" 
+when you have Node-Red running on the device you can Import the "flows(9).json" https://github.com/PatrickBrink1993/Nodered-Domusa/blob/main/flows%20(9).json 
 
 if you done this you get to see this on the screen: <img width="762" height="235" alt="image" src="https://github.com/user-attachments/assets/dffa304e-4ef3-4bba-8b33-d16a86d49803" />
 
