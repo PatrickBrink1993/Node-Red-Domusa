@@ -48,6 +48,9 @@ If you Deploy the Flow you will be able to see al the values from Domusa in the 
 See screenshot:
 <img width="234" height="831" alt="image" src="https://github.com/user-attachments/assets/7794cfed-6246-408d-9e23-285df7601498" />
 
+To use values in the Nodered you can use The Change function that is called: "0Outdoor-Temp-Scale" See the Domusa List of values in the files to see what number is which value.
+
+Dubbelclick on the "0Outdoor-Temp-Scale". change : payload.registers.reg0.scaled to the number you like to use for instance number 3 (Solar-Temp) than this is going to be: payload.registers.reg3.scaled. change the name how you like to see it and click on save deploy and you can use the output from the change function for the function.
 
 
 
