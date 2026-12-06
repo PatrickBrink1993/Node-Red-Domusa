@@ -2,6 +2,7 @@
 Domusa read out on Node red + settings settings in node red to get the max out off the heat pump
 
 for this project i use : 
+
 https://www.waveshare.com/rs485-to-eth.htm 
 
 https://www.victronenergy.com/communication-centres/cerbo-gx
