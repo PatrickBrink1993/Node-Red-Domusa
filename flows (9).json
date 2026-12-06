@@ -1,0 +1,110 @@
+[
+    {
+        "id": "ae4a8318f8d6150f",
+        "type": "tab",
+        "label": "Flow 2",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "c6c779f13dfd7ac6",
+        "type": "tcp in",
+        "z": "ae4a8318f8d6150f",
+        "name": "",
+        "server": "server",
+        "host": "",
+        "port": "5002",
+        "datamode": "stream",
+        "datatype": "buffer",
+        "newline": "",
+        "topic": "new",
+        "trim": false,
+        "base64": false,
+        "tls": "",
+        "x": 460,
+        "y": 280,
+        "wires": [
+            [
+                "9ed187f454722430"
+            ]
+        ]
+    },
+    {
+        "id": "9ed187f454722430",
+        "type": "function",
+        "z": "ae4a8318f8d6150f",
+        "name": "split values",
+        "func": "let registers = [];\n\n// 1. Parse raw TCP buffer to extract Modbus 16-bit register values\nif (msg.payload && msg.payload.length > 10 && msg.payload[1] === 3) {\n    let byteCount = msg.payload[10]; \n    let dataBytes = msg.payload.slice(11, 11 + byteCount);\n    \n    for (let i = 0; i < dataBytes.length; i += 2) {\n        let val = (dataBytes[i] << 8) | dataBytes[i + 1];\n        registers.push(val);\n    }\n} else if (Array.isArray(msg.payload)) {\n    registers = msg.payload;\n} else {\n    registers = [];\n}\n\n// 2. Adjust limit to match your maximum received size (71 registers)\nif (registers.length < 71) {\n    // Ignore small group packets (like Group 4 with 2 registers)\n    return null; \n}\n\nlet allRegistersMapped = {};\n\n// 3. Loop through registers 0 to 70 and store them\nfor (let i = 0; i < registers.length; i++) {\n    let rawVal = registers[i];\n    \n    allRegistersMapped[\"reg\" + i] = {\n        raw: rawVal,\n        scaled: rawVal / 10 // Divided by 10 for standard decimal scaling\n    };\n}\n\n// 4. Set the final payload\nmsg.payload = {\n    info: \"Domusa Registers 0 to \" + (registers.length - 1),\n    totalRegistersReceived: registers.length,\n    registers: allRegistersMapped\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 650,
+        "y": 280,
+        "wires": [
+            [
+                "71e645e44984054c",
+                "9194ab3c300b27e3"
+            ]
+        ]
+    },
+    {
+        "id": "71e645e44984054c",
+        "type": "function",
+        "z": "ae4a8318f8d6150f",
+        "name": "Context creator",
+        "func": "const p = msg.payload || {};\nconst regs = p.registers;\n\nif (!regs || typeof regs !== \"object\") {\n    return null;\n}\n\nfunction leesWaarde(regName, scale, signed16, fallback) {\n    const reg = regs[regName];\n    if (!reg) return fallback;\n\n    if (typeof reg === \"object\" && reg !== null) {\n        if (reg.scaled !== undefined && reg.scaled !== null && !isNaN(Number(reg.scaled))) {\n            return Number(reg.scaled);\n        }\n        if (reg.raw === undefined || reg.raw === null || isNaN(Number(reg.raw))) {\n            return fallback;\n        }\n        let val = Number(reg.raw);\n        if (signed16 && val > 32767) {\n            val = val - 65536;\n        }\n        return Number((val / scale).toFixed(2));\n    }\n\n    if (!isNaN(Number(reg))) {\n        let val = Number(reg);\n        if (signed16 && val > 32767) {\n            val = val - 65536;\n        }\n        return Number((val / scale).toFixed(2));\n    }\n\n    return fallback;\n}\n\n// Alle registers (0 t/m 60) uit het screenshot\nconst registerMap = {\n    reg0:  { key: \"outside_temp\", signed: true },\n    reg1:  { key: \"hp_ac_outlet_water_temp\", signed: true },\n    reg2:  { key: \"dhw_temp\", signed: true },\n    reg3:  { key: \"solar_temp\", signed: true },\n    reg4:  { key: \"din3_status\", signed: false },\n    reg5:  { key: \"din6_status\", signed: false },\n    reg6:  { key: \"din5_status\", signed: false },\n    reg7:  { key: \"sterilization_status\", signed: false },\n    reg8:  { key: \"high_pressure_switch_status\", signed: false },\n    reg9:  { key: \"mid_pressure_switch_status\", signed: false },\n    reg10: { key: \"low_pressure_switch_status\", signed: false },\n    reg11: { key: \"inner_water_flow_switch\", signed: false },\n    reg12: { key: \"geo_water_flow_switch\", signed: false },\n    reg13: { key: \"compressor_overcurrent_protect_switch_status\", signed: false },\n    reg14: { key: \"defrosting\", signed: false },\n    reg15: { key: \"ac_antifreeze\", signed: false },\n    reg16: { key: \"dhw_antifreeze\", signed: false },\n    reg17: { key: \"compressor_rpm\", signed: false },\n    reg18: { key: \"ashp_outdoor_fan_geo_hp_water_source_pump\", signed: false },\n    reg19: { key: \"compressor_heater\", signed: false },\n    reg20: { key: \"four_way_valve\", signed: false },\n    reg21: { key: \"bypass_valve\", signed: false },\n    reg22: { key: \"hot_water_solenoid_valve_g1\", signed: false },\n    reg23: { key: \"ac_solenoid_valve_g2\", signed: false },\n    reg24: { key: \"season_solenoid_valve_g3\", signed: false },\n    reg25: { key: \"dhw_heater_e1_backup_heater\", signed: false },\n    reg26: { key: \"ac_heater_e2_backup_heater\", signed: false },\n    reg27: { key: \"c4_water_pump\", signed: false },\n    reg28: { key: \"c5_ac_water_pump\", signed: false },\n    reg29: { key: \"c6_ac_assistant_water_pump\", signed: false },\n    reg30: { key: \"ac_current\", signed: false },\n    reg31: { key: \"out2_status\", signed: false },\n    reg32: { key: \"ac_heat_inlet_water_target_temp\", signed: true },\n    reg33: { key: \"dhw_setpoint_temp\", signed: true },\n    reg34: { key: \"dhw_legionella_setpoint_temp\", signed: true },\n    reg35: { key: \"compressor_ipm_module_temp\", signed: true },\n    reg36: { key: \"suction_temp\", signed: true },\n    reg37: { key: \"inner_pipe_temp_refrigerant\", signed: true },\n    reg38: { key: \"expansion_valve_opening_degree\", signed: false },\n    reg39: { key: \"water_source_inlet_temp\", signed: true },\n    reg40: { key: \"water_source_outlet_temp\", signed: true },\n    reg41: { key: \"solar_water_tank_temp\", signed: true },\n    reg42: { key: \"return_lub_oil_status\", signed: false },\n    reg43: { key: \"indoor_temp_heatpump\", signed: true },\n    reg44: { key: \"heat_setpoint_temp\", signed: true },\n    reg45: { key: \"water_flow\", signed: false },\n    reg46: { key: \"running_hours_1000\", signed: false },\n    reg47: { key: \"running_hours\", signed: false },\n    reg48: { key: \"dhw_coil_indicator\", signed: false },\n    reg49: { key: \"ec_c4_water_pump_speed\", signed: false },\n    reg50: { key: \"water_pump_duty_ratio\", signed: false },\n    reg51: { key: \"dc_fan1_rpm\", signed: false },\n    reg52: { key: \"dc_fan2_rpm\", signed: false },\n    reg53: { key: \"running_mode\", signed: false },\n    reg54: { key: \"target_frequency\", signed: false },\n    reg55: { key: \"compressor_model_encode\", signed: false },\n    reg56: { key: \"low_pressure\", signed: false },\n    reg57: { key: \"high_pressure\", signed: false },\n    reg58: { key: \"actual_hp_ac_return_water_temp\", signed: true },\n    reg59: { key: \"water_source_side_flow\", signed: false },\n    reg60: { key: \"return_lub_oil_error_cumulative_times\", signed: false }\n};\n\nconst baseState = {\n    berekende_running_hours: null,\n    laatste_update: null\n};\n\nfor (const cfg of Object.values(registerMap)) {\n    baseState[cfg.key] = null;\n}\n\nconst wp = Object.assign({}, baseState, flow.get(\"warmtepomp\") || {});\n\nfor (const [regName, cfg] of Object.entries(registerMap)) {\n    const val = leesWaarde(regName, 1, cfg.signed, undefined);\n    if (val !== undefined) {\n        wp[cfg.key] = val;\n    }\n}\n\nconst highVal = leesWaarde(\"reg46\", 1, false, undefined);\nconst lowVal = leesWaarde(\"reg47\", 1, false, undefined);\nif (highVal !== undefined && lowVal !== undefined) {\n    wp.berekende_running_hours = ((highVal * 1000) + lowVal) * 10;\n}\n\nwp.laatste_update = new Date().toLocaleTimeString();\n\nflow.set(\"warmtepomp\", wp);\nmsg.payload = { ...wp };\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 920,
+        "y": 280,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "9194ab3c300b27e3",
+        "type": "change",
+        "z": "ae4a8318f8d6150f",
+        "name": "0Outdoor-Temp-Scale",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.registers.reg0.scaled",
+                "tot": "msg"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 940,
+        "y": 340,
+        "wires": [
+            [
+                "550914b6de1569ba"
+            ]
+        ]
+    },
+    {
+        "id": "550914b6de1569ba",
+        "type": "link out",
+        "z": "ae4a8318f8d6150f",
+        "name": "Outdoor-Temperature-Heatpump",
+        "mode": "link",
+        "links": [],
+        "x": 1185,
+        "y": 340,
+        "wires": []
+    }
+]
